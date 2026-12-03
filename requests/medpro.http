@@ -2,9 +2,18 @@
 # Substitua pelos IDs retornados nos respectivos cadastros.
 @medicoId = 1
 @pacienteId = 1
+@consultaId = 1
+
+### Obter token de teste
+# @name login
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{"login":"andre.roberto@medpro.com","senha":"123456"}
 
 ### Cadastrar médico
 POST {{baseUrl}}/medicos
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -25,9 +34,15 @@ Content-Type: application/json
 
 ### Listar médicos ativos
 GET {{baseUrl}}/medicos?size=10&page=0&sort=nome,asc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Detalhar médico
+GET {{baseUrl}}/medicos/{{medicoId}}
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### Atualizar médico
 PUT {{baseUrl}}/medicos
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -38,9 +53,11 @@ Content-Type: application/json
 
 ### Inativar médico
 DELETE {{baseUrl}}/medicos/{{medicoId}}
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### Cadastrar paciente
 POST {{baseUrl}}/pacientes
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -60,9 +77,15 @@ Content-Type: application/json
 
 ### Listar pacientes ativos
 GET {{baseUrl}}/pacientes?size=10&page=0&sort=nome,asc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Detalhar paciente
+GET {{baseUrl}}/pacientes/{{pacienteId}}
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### Atualizar paciente
 PUT {{baseUrl}}/pacientes
+Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {
@@ -73,3 +96,26 @@ Content-Type: application/json
 
 ### Inativar paciente
 DELETE {{baseUrl}}/pacientes/{{pacienteId}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Agendar consulta (ajuste a data futura e os IDs)
+POST {{baseUrl}}/consultas
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{"idPaciente":{{pacienteId}},"idMedico":{{medicoId}},"data":"2027-01-04T10:00:00"}
+
+### Listar consultas
+GET {{baseUrl}}/consultas?page=0&size=10&sort=data,asc
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Detalhar consulta
+GET {{baseUrl}}/consultas/{{consultaId}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Cancelar consulta
+DELETE {{baseUrl}}/consultas
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{"idConsulta":{{consultaId}},"motivo":"PACIENTE_DESISTIU"}

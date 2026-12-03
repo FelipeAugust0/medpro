@@ -3,6 +3,9 @@ package com.medpro.medpro;
 import com.jayway.jsonpath.JsonPath;
 import com.medpro.medpro.repository.MedicoRepository;
 import com.medpro.medpro.repository.PacienteRepository;
+import com.medpro.medpro.repository.ConsultaRepository;
+import com.medpro.medpro.repository.UsuarioRepository;
+import com.medpro.medpro.security.TokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -12,21 +15,32 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.context.WebApplicationContext;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ApiIntegrationTests {
-    @Autowired MockMvc mvc;
+    MockMvc mvc;
+    @Autowired WebApplicationContext context;
+    @Autowired TokenService tokens;
+    @Autowired UsuarioRepository usuarios;
     @Autowired MedicoRepository medicos;
     @Autowired PacienteRepository pacientes;
+    @Autowired ConsultaRepository consultas;
 
     @BeforeEach
     void limpar() {
+        var token = tokens.gerarToken(usuarios.findByLogin("andre.roberto@medpro.com").orElseThrow());
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity())
+            .defaultRequest(get("/").header("Authorization", "Bearer " + token)).build();
+        consultas.deleteAll();
         medicos.deleteAll();
         pacientes.deleteAll();
     }

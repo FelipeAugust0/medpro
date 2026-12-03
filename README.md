@@ -1,142 +1,111 @@
 # MedPro
 
-API REST de clínica médica desenvolvida nas aulas de Aplicações WEB.
+API REST para cadastro de médicos e pacientes e agendamento de consultas. Projeto de Aplicações Web desenvolvido com Java 25, Spring Boot 4.1, Spring Security, JWT, JPA e Flyway.
 
-## Conteúdo implementado
+## O que a API oferece
 
-A implementação acompanha o material **API Rest – Parte 2**, até o exercício 4:
+- Cadastro, listagem paginada, detalhamento, atualização e exclusão lógica de médicos e pacientes.
+- `POST /login` público. Todas as outras rotas exigem `Authorization: Bearer <token>`; o JWT expira em 2 horas.
+- Agendamento com médico escolhido ou seleção aleatória de um médico ativo e disponível. A especialidade pode ser informada quando o médico não é escolhido.
+- Clínica aberta de segunda a sábado, das 07:00 às 19:00 (horário de São Paulo). Cada consulta dura 1 hora; o último início possível é 18:00.
+- Agendamento com antecedência mínima de 30 minutos. Paciente e médico precisam estar ativos. Um paciente só pode ter uma consulta não cancelada por dia. Horários de um mesmo médico não podem se sobrepor.
+- Cancelamento com motivo obrigatório (`PACIENTE_DESISTIU`, `MEDICO_CANCELOU` ou `OUTROS`) e antecedência mínima de 24 horas. A consulta permanece na listagem com `motivoCancelamento` preenchido.
+- Erros de regra de negócio: 400 com `{ "mensagem": "..." }`; campos inválidos: 400 com lista de `campo` e `mensagem`; IDs inexistentes: 404; sem token ou token inválido: 401.
 
-- Entidades JPA `Medico`, `Paciente` e endereço embutido `Endereco`.
-- Persistência com Spring Data JPA e MySQL.
-- Migrations Flyway para criação das tabelas, telefone e situação ativo/inativo.
-- Cadastro validado de médicos e pacientes, incluindo o endereço.
-- Listagem com DTOs, paginação e ordenação; somente registros ativos são retornados.
-- Atualização de nome, telefone e endereço. Campos omitidos ou nulos são preservados.
-- Exclusão lógica: os dados continuam no banco com `ativo = false`.
-- Respostas para dados inválidos (400), ID inexistente (404) e cadastro duplicado (409).
+## Rodar localmente com Docker
 
-O agendamento e o cancelamento de consultas são objetivos futuros do projeto; o PDF desta etapa termina nas operações de médicos e pacientes.
+É necessário Docker com Compose. Na raiz do projeto:
 
-Os nomes existentes `DadosCadastroMedicos` e `DadosCadastroPacientes` foram mantidos. Os exemplos das aulas usam esses nomes no singular.
+```bash
+docker compose up --build
+```
 
-## Executar no Windows / PowerShell
+A API escuta em `http://localhost:8080`. O Compose sobe PostgreSQL e aplica as migrations PostgreSQL. O volume `medpro_data` preserva os dados entre reinicializações. O segredo JWT padrão do Compose é apenas para desenvolvimento; defina `JWT_SECRET` no ambiente antes de compartilhar a instância.
 
-Requisitos: JDK 25 e MySQL em execução. O Maven Wrapper está no repositório.
+## Rodar localmente sem Docker
 
-Crie o banco uma única vez no MySQL Workbench ou cliente SQL:
+É necessário Java 25 e MySQL. Crie o banco:
 
 ```sql
 CREATE DATABASE medpro_api CHARACTER SET utf8mb4;
 ```
 
-Na pasta do projeto, configure as credenciais e inicie a API:
+No PowerShell:
 
 ```powershell
-$env:DB_USERNAME = "root"
-$env:DB_PASSWORD = "SUA_SENHA_DO_MYSQL"
+$env:DB_USER = "root"
+$env:DB_PASSWORD = "SUA_SENHA"
+$env:JWT_SECRET = "um-segredo-local-longo"
 .\mvnw.cmd spring-boot:run
 ```
 
-Por padrão, a conexão é `jdbc:mysql://localhost:3306/medpro_api`. Se necessário, altere apenas a variável `DB_URL`:
+`DB_URL` é opcional; o padrão é `jdbc:mysql://localhost:3306/medpro_api`. As migrations MySQL em `src/main/resources/db/migration` são aplicadas automaticamente. Para usar outro PostgreSQL sem Compose, defina `DB_URL` como URL JDBC `jdbc:postgresql://host:5432/banco`, além de `DB_USER`, `DB_PASSWORD` e `FLYWAY_LOCATIONS=classpath:db/postgresql`.
 
-```powershell
-$env:DB_URL = "jdbc:mysql://localhost:3306/medpro_api"
+## Autenticação de teste
+
+A migration V6 cria o usuário de avaliação com senha BCrypt:
+
+```http
+POST /login
+Content-Type: application/json
+
+{"login":"andre.roberto@medpro.com","senha":"123456"}
 ```
 
-No Linux/macOS: `DB_USERNAME=root DB_PASSWORD=sua_senha bash mvnw spring-boot:run`.
-
-O Flyway aplica automaticamente os scripts em `src/main/resources/db/migration`. Pare a aplicação antes de adicionar novas migrations; não edite scripts que já foram aplicados ao seu banco. A estrutura é gerenciada pelo Flyway, sem criação automática de tabelas pelo Hibernate.
+A resposta é `{ "token": "..." }`. Envie esse token no cabeçalho `Authorization: Bearer <token>` de todas as outras requisições. Essas credenciais são conhecidas e servem apenas para a avaliação.
 
 ## Rotas
 
-| Método | URL | Comportamento |
+| Método | Rota | Resultado |
 | --- | --- | --- |
-| POST | `/medicos` | Cadastra um médico e devolve ID e resumo (201) |
-| GET | `/medicos` | Lista médicos ativos com paginação (200) |
-| PUT | `/medicos` | Atualiza o médico identificado pelo `id` do JSON (200) |
-| DELETE | `/medicos/{id}` | Inativa o médico (204) |
-| POST | `/pacientes` | Cadastra um paciente e devolve ID e resumo (201) |
-| GET | `/pacientes` | Lista pacientes ativos com paginação (200) |
-| PUT | `/pacientes` | Atualiza o paciente identificado pelo `id` do JSON (200) |
-| DELETE | `/pacientes/{id}` | Inativa o paciente (204) |
+| POST | `/login` | JWT (200) |
+| POST | `/medicos` | Cadastro com `Location` e dados completos (201) |
+| GET | `/medicos` | Médicos ativos, 10 por página por nome (200) |
+| GET | `/medicos/{id}` | Dados completos (200) |
+| PUT | `/medicos` | Atualização parcial pelo `id` do JSON (200) |
+| DELETE | `/medicos/{id}` | Inativação (204) |
+| POST | `/pacientes` | Cadastro com `Location` e dados completos (201) |
+| GET | `/pacientes` | Pacientes ativos, 10 por página por nome (200) |
+| GET | `/pacientes/{id}` | Dados completos (200) |
+| PUT | `/pacientes` | Atualização parcial pelo `id` do JSON (200) |
+| DELETE | `/pacientes/{id}` | Inativação (204) |
+| POST | `/consultas` | Agendamento com `Location` e dados da consulta (201) |
+| GET | `/consultas` | Todas as consultas, paginadas por data (200) |
+| GET | `/consultas/{id}` | Dados da consulta (200) |
+| DELETE | `/consultas` | Cancelamento pelo JSON (204) |
 
-A listagem padrão retorna 10 registros por página, ordenados por nome. Exemplos:
+As listagens aceitam `page`, `size` e `sort`, como `/consultas?page=0&size=10&sort=data,desc`. `page` começa em zero.
 
-```text
-http://localhost:8080/medicos?size=1&page=0&sort=nome,desc
-http://localhost:8080/pacientes?size=10&page=1&sort=nome
-```
-
-`page` começa em zero. A resposta contém `content`, `totalElements`, `totalPages` e os demais dados de paginação. A listagem de médicos contém ID, nome, email, CRM e especialidade; a de pacientes contém ID, nome, email e CPF.
-
-### Cadastro de médico
-
-Envie para `POST http://localhost:8080/medicos`, com `Content-Type: application/json`:
+Exemplo de agendamento (data futura no formato local de São Paulo):
 
 ```json
 {
-  "nome": "Ana Silva",
-  "email": "ana@example.com",
-  "crm": "123456",
-  "telefone": "16999999999",
-  "especialidade": "ORTOPEDIA",
-  "endereco": {
-    "logradouro": "Rua Exemplo",
-    "bairro": "Centro",
-    "cep": "13574000",
-    "cidade": "São Carlos",
-    "uf": "SP",
-    "numero": "10",
-    "complemento": "Sala 2"
-  }
+  "idPaciente": 1,
+  "idMedico": 1,
+  "data": "2027-01-04T10:00:00"
 }
 ```
 
-Especialidades: `CARDIOLOGIA`, `DERMATOLOGIA`, `GINECOLOGIA` e `ORTOPEDIA`. CRM: 4 a 6 dígitos. CEP: 8 dígitos sem hífen. Número e complemento do endereço são opcionais.
+Omitir `idMedico` ativa a seleção aleatória. Pode-se enviar `"especialidade": "ORTOPEDIA"` para limitar os candidatos.
 
-### Cadastro de paciente
-
-Envie para `POST http://localhost:8080/pacientes`:
+Exemplo de cancelamento:
 
 ```json
-{
-  "nome": "João Silva",
-  "email": "joao@example.com",
-  "cpf": "12345678901",
-  "telefone": "16988888888",
-  "endereco": {
-    "logradouro": "Rua Exemplo",
-    "bairro": "Centro",
-    "cep": "13574000",
-    "cidade": "São Carlos",
-    "uf": "SP",
-    "numero": "20"
-  }
-}
+{"idConsulta":1,"motivo":"PACIENTE_DESISTIU"}
 ```
 
-CPF: 11 dígitos sem pontuação (validação de formato, sem cálculo dos dígitos verificadores). Email e CPF são únicos entre pacientes; email e CRM são únicos entre médicos.
+Os arquivos de requisição de exemplo estão em [`requests/medpro.http`](requests/medpro.http).
 
-### Atualização parcial
+## Deploy no Render
 
-Envie para `PUT http://localhost:8080/medicos` ou `/pacientes`, usando o ID retornado no cadastro:
+O repositório contém `Dockerfile`, `.dockerignore` e `render.yaml`. O Blueprint cria o Web Service e o PostgreSQL na região `virginia`, liga `DB_URL`, `DB_USER` e `DB_PASSWORD` à base interna, configura as migrations PostgreSQL e gera um segredo JWT. A aplicação converte a URL interna do Render para JDBC e usa a porta `PORT` fornecida pela plataforma.
 
-```json
-{
-  "id": 1,
-  "nome": "Nome atualizado",
-  "telefone": "16977777777",
-  "endereco": {
-    "numero": "42"
-  }
-}
-```
+1. Publique este commit no GitHub e conecte o repositório ao Render.
+2. No Render, crie um Blueprint a partir de `render.yaml` e acompanhe a conclusão das migrations no log do Web Service.
+3. Acesse `https://<nome-do-serviço>.onrender.com/login` com o usuário de teste acima. Use o token para testar `/medicos`, `/pacientes` e `/consultas`.
+4. Entregue o link do repositório, a URL base real do Web Service e as credenciais de teste. Mantenha o serviço e o banco ativos durante a avaliação.
 
-O `id` é obrigatório. Os demais campos são opcionais. Email, CRM, especialidade e CPF não são alterados pelo PUT. Campos obrigatórios não aceitam texto em branco; número e complemento aceitam `""` para limpar o valor.
-
-### Exclusão lógica
-
-Envie `DELETE http://localhost:8080/medicos/1` ou `/pacientes/1`, substituindo `1` pelo ID real. A resposta 204 não contém corpo. O registro permanece no banco e sai da listagem de ativos.
+O plano `free` no Blueprint foi escolhido para evitar cobrança automática; confira no painel do Render os limites e a disponibilidade exigidos pela avaliação antes de publicar.
 
 ## Testes
 
@@ -144,4 +113,4 @@ Envie `DELETE http://localhost:8080/medicos/1` ou `/pacientes/1`, substituindo `
 .\mvnw.cmd test
 ```
 
-Os testes usam H2 em modo MySQL, sem acessar nem modificar seu banco local. Executam as quatro migrations Flyway e verificam cadastro, validação, duplicidade, paginação, ordenação, atualização parcial, rollback e exclusão lógica para os dois recursos. O H2 ajuda a verificar o fluxo da aplicação, mas não substitui uma validação em uma instalação real do MySQL.
+A suíte usa H2 em memória, aplica as migrations MySQL e PostgreSQL em contextos separados e testa cadastro, JWT, agendamento, conflitos, cancelamento, listagem e erros. O teste H2 não substitui uma validação final contra uma instância real de PostgreSQL ou MySQL.

@@ -8,8 +8,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
@@ -23,9 +25,10 @@ public class PacienteController {
 
     @PostMapping
     @Transactional
-    @ResponseStatus(HttpStatus.CREATED)
-    public DadosListagemPaciente cadastrar(@RequestBody @Valid DadosCadastroPacientes dados) {
-        return new DadosListagemPaciente(repository.save(new Paciente(dados)));
+    public ResponseEntity<DadosDetalhamentoPaciente> cadastrar(@RequestBody @Valid DadosCadastroPacientes dados) {
+        var paciente = repository.save(new Paciente(dados));
+        var uri = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(paciente.getId()).toUri();
+        return ResponseEntity.created(uri).body(new DadosDetalhamentoPaciente(paciente));
     }
 
     @GetMapping
@@ -35,10 +38,15 @@ public class PacienteController {
 
     @PutMapping
     @Transactional
-    public DadosListagemPaciente atualizar(@RequestBody @Valid DadosAtualizacaoPaciente dados) {
+    public DadosDetalhamentoPaciente atualizar(@RequestBody @Valid DadosAtualizacaoPaciente dados) {
         var paciente = buscar(dados.id());
         paciente.atualizarInformacoes(dados);
-        return new DadosListagemPaciente(paciente);
+        return new DadosDetalhamentoPaciente(paciente);
+    }
+
+    @GetMapping("/{id}")
+    public DadosDetalhamentoPaciente detalhar(@PathVariable Long id) {
+        return new DadosDetalhamentoPaciente(buscar(id));
     }
 
     @DeleteMapping("/{id}")

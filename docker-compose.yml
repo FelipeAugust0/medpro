@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: medpro_api
+      POSTGRES_USER: medpro
+      POSTGRES_PASSWORD: medpro_local
+    ports:
+      - "5432:5432"
+    volumes:
+      - medpro_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medpro -d medpro_api"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/medpro_api
+      DB_USER: medpro
+      DB_PASSWORD: medpro_local
+      FLYWAY_LOCATIONS: classpath:db/postgresql
+      JWT_SECRET: ${JWT_SECRET:-local-compose-secret-change-before-publishing}
+volumes:
+  medpro_data:

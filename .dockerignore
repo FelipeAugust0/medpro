@@ -1,0 +1,7 @@
+.git
+.tools
+.vscode
+target
+*.log
+README.md
+requests

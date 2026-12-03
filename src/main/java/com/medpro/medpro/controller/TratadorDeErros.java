@@ -1,9 +1,11 @@
 package com.medpro.medpro.controller;
 
+import com.medpro.medpro.service.RegraDeNegocioException;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,6 +34,18 @@ public class TratadorDeErros {
     @ResponseStatus(HttpStatus.CONFLICT)
     public ErroMensagem conflito() {
         return new ErroMensagem("Cadastro em conflito: email, CRM ou CPF já registrado, ou dados incompatíveis com o banco.");
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ErroMensagem autenticacao() {
+        return new ErroMensagem("Login ou senha inválidos");
+    }
+
+    @ExceptionHandler(RegraDeNegocioException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErroMensagem regraDeNegocio(RegraDeNegocioException erro) {
+        return new ErroMensagem(erro.getMessage());
     }
 
     public record ErroCampo(String campo, String mensagem) {}
