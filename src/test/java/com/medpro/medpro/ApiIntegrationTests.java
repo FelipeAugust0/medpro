@@ -138,6 +138,28 @@ class ApiIntegrationTests {
         mvc.perform(delete("/" + recurso + "/999999")).andExpect(status().isNotFound());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"medicos", "pacientes"})
+    void retornarCamposDoEnderecoNaValidacaoDeAtualizacao(String recurso) throws Exception {
+        long id = cadastrar(recurso, "Ana", 1);
+        String[][] invalidos = {
+            {"logradouro", " "}, {"bairro", ""}, {"cep", "123"}, {"cidade", " "},
+            {"uf", "SPP"}, {"numero", "1".repeat(21)}, {"complemento", "x".repeat(101)}
+        };
+        for (var campo : invalidos) {
+            mvc.perform(put("/" + recurso).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"id":%d,"nome":"Não deve persistir","endereco":{"%s":"%s"}}
+                    """.formatted(id, campo[0], campo[1])))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$[0].campo").value("endereco." + campo[0]))
+                .andExpect(jsonPath("$[0].mensagem").isNotEmpty());
+        }
+        mvc.perform(get("/" + recurso + "/" + id))
+            .andExpect(jsonPath("$.nome").value("Ana"))
+            .andExpect(jsonPath("$.endereco.cep").value("13574000"));
+    }
+
     private long cadastrar(String recurso, String nome, int numero) throws Exception {
         var resposta = mvc.perform(post("/" + recurso).contentType(MediaType.APPLICATION_JSON)
             .content(cadastro(recurso, nome, numero))).andExpect(status().isCreated())

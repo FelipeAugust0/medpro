@@ -1,4 +1,6 @@
-@baseUrl = http://localhost:8080
+@baseUrl = https://medpro-api-bejf.onrender.com
+# Para testar localmente, use http://localhost:8080
+# Execute a inativação somente ao final, depois de testar as consultas.
 # Substitua pelos IDs retornados nos respectivos cadastros.
 @medicoId = 1
 @pacienteId = 1
@@ -51,10 +53,6 @@ Content-Type: application/json
   "endereco": { "numero": "42" }
 }
 
-### Inativar médico
-DELETE {{baseUrl}}/medicos/{{medicoId}}
-Authorization: Bearer {{login.response.body.$.token}}
-
 ### Cadastrar paciente
 POST {{baseUrl}}/pacientes
 Authorization: Bearer {{login.response.body.$.token}}
@@ -94,10 +92,6 @@ Content-Type: application/json
   "endereco": { "complemento": "Casa" }
 }
 
-### Inativar paciente
-DELETE {{baseUrl}}/pacientes/{{pacienteId}}
-Authorization: Bearer {{login.response.body.$.token}}
-
 ### Agendar consulta (ajuste a data futura e os IDs)
 POST {{baseUrl}}/consultas
 Authorization: Bearer {{login.response.body.$.token}}
@@ -119,3 +113,13 @@ Authorization: Bearer {{login.response.body.$.token}}
 Content-Type: application/json
 
 {"idConsulta":{{consultaId}},"motivo":"PACIENTE_DESISTIU"}
+
+# Execute estas duas requisições somente ao terminar os testes de consultas.
+
+### Inativar médico
+DELETE {{baseUrl}}/medicos/{{medicoId}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Inativar paciente
+DELETE {{baseUrl}}/pacientes/{{pacienteId}}
+Authorization: Bearer {{login.response.body.$.token}}

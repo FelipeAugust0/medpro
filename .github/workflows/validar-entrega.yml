@@ -1,0 +1,55 @@
+name: Validar entrega MedPro
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: medpro_ci
+          POSTGRES_USER: medpro
+          POSTGRES_PASSWORD: medpro_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U medpro -d medpro_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Testar suite completa em H2
+        run: mvn -B -ntp verify
+      - name: Testar CRUD, JWT e consultas em PostgreSQL real
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/medpro_ci
+          DB_USER: medpro
+          DB_PASSWORD: medpro_ci
+          FLYWAY_LOCATIONS: classpath:db/postgresql
+        run: mvn -B -ntp -Dtest=ApiIntegrationTests,ConsultaIntegrationTests test
+
+  api-publicada:
+    if: github.event_name != 'pull_request'
+    needs: testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar API publicada depois do deploy
+        run: python3 scripts/verificar_api_publicada.py

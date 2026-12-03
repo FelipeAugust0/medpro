@@ -2,6 +2,18 @@
 
 API REST para cadastro de médicos e pacientes e agendamento de consultas. Projeto de Aplicações Web desenvolvido com Java 25, Spring Boot 4.1, Spring Security, JWT, JPA e Flyway.
 
+## Dados para entrega
+
+- Repositório: https://github.com/FelipeAugust0/medpro
+- URL base: https://medpro-api-bejf.onrender.com
+- Login de avaliação: `andre.roberto@medpro.com`
+- Senha de avaliação: `123456`
+- Obtenção do JWT: `POST /login`
+
+A API não tem página inicial: use as rotas com um cliente HTTP, como o Insomnia.
+Na instância gratuita, a primeira requisição após inatividade pode demorar; aguarde a inicialização.
+Mantenha o serviço e o banco disponíveis até o encerramento da avaliação.
+
 ## O que a API oferece
 
 - Cadastro, listagem paginada, detalhamento, atualização e exclusão lógica de médicos e pacientes.
@@ -94,7 +106,7 @@ Exemplo de cancelamento:
 {"idConsulta":1,"motivo":"PACIENTE_DESISTIU"}
 ```
 
-Os arquivos de requisição de exemplo estão em [`requests/medpro.http`](requests/medpro.http).
+Os arquivos de requisição de exemplo estão em [`requests/medpro.http`](requests/medpro.http). Ajuste os IDs e a data futura, e execute as inativações somente depois dos testes de consultas. Esse arquivo usa a sintaxe do REST Client do VS Code; no Insomnia, configure o ambiente e o Bearer Token conforme o roteiro do professor.
 
 ## Deploy no Render
 
@@ -102,7 +114,7 @@ O repositório contém `Dockerfile`, `.dockerignore` e `render.yaml`. O Blueprin
 
 1. Publique este commit no GitHub e conecte o repositório ao Render.
 2. No Render, crie um Blueprint a partir de `render.yaml` e acompanhe a conclusão das migrations no log do Web Service.
-3. Acesse `https://<nome-do-serviço>.onrender.com/login` com o usuário de teste acima. Use o token para testar `/medicos`, `/pacientes` e `/consultas`.
+3. Acesse `https://medpro-api-bejf.onrender.com/login` com o usuário de teste acima. Use o token para testar `/medicos`, `/pacientes` e `/consultas`.
 4. Entregue o link do repositório, a URL base real do Web Service e as credenciais de teste. Mantenha o serviço e o banco ativos durante a avaliação.
 
 O plano `free` no Blueprint foi escolhido para evitar cobrança automática; confira no painel do Render os limites e a disponibilidade exigidos pela avaliação antes de publicar.
@@ -114,3 +126,5 @@ O plano `free` no Blueprint foi escolhido para evitar cobrança automática; con
 ```
 
 A suíte usa H2 em memória, aplica as migrations MySQL e PostgreSQL em contextos separados e testa cadastro, JWT, agendamento, conflitos, cancelamento, listagem e erros. O teste H2 não substitui uma validação final contra uma instância real de PostgreSQL ou MySQL.
+
+O workflow de integração contínua executa a suíte em H2 e os testes de API contra PostgreSQL real. Também verifica login, proteção JWT, listagens e erros na URL publicada, sem cadastrar ou alterar registros nela.
