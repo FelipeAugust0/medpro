@@ -4,13 +4,20 @@ import com.medpro.medpro.service.RegraDeNegocioException;
 import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class TratadorDeErros {
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Void> recursoIndisponivel(ResponseStatusException erro) {
+        return ResponseEntity.status(erro.getStatusCode()).build();
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public List<ErroCampo> validar(MethodArgumentNotValidException erro) {
