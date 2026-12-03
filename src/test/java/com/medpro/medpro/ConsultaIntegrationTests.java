@@ -5,6 +5,7 @@ import com.medpro.medpro.model.entity.Consulta;
 import com.medpro.medpro.repository.ConsultaRepository;
 import com.medpro.medpro.repository.MedicoRepository;
 import com.medpro.medpro.repository.PacienteRepository;
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 class ConsultaIntegrationTests {
     @Autowired MockMvc mvc;
+    @Autowired Clock clock;
     @Autowired ConsultaRepository consultas;
     @Autowired MedicoRepository medicos;
     @Autowired PacienteRepository pacientes;
@@ -121,7 +123,7 @@ class ConsultaIntegrationTests {
 
         var medicoAtivo = cadastrarMedico(4);
         var consulta = consultas.save(new Consulta(medicos.findById(medicoAtivo).orElseThrow(),
-            pacientes.findById(pacienteAtivo).orElseThrow(), LocalDateTime.now().plusHours(23)));
+            pacientes.findById(pacienteAtivo).orElseThrow(), LocalDateTime.now(clock).plusHours(23)));
         mvc.perform(auth(delete("/consultas")).contentType(MediaType.APPLICATION_JSON)
             .content("{\"idConsulta\":" + consulta.getId() + ",\"motivo\":\"OUTROS\"}"))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensagem").exists());
@@ -166,7 +168,7 @@ class ConsultaIntegrationTests {
     }
 
     private LocalDateTime horarioValido() {
-        var data = LocalDateTime.now().plusDays(3).withHour(10).withMinute(0).withSecond(0).withNano(0);
+        var data = LocalDateTime.now(clock).plusDays(3).withHour(10).withMinute(0).withSecond(0).withNano(0);
         return data.getDayOfWeek() == DayOfWeek.SUNDAY ? data.plusDays(1) : data;
     }
 }
