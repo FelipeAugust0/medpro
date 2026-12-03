@@ -12,8 +12,8 @@ public class ValidadorHorarioFuncionamento implements ValidadorAgendamento {
     @Override
     public void validar(Paciente paciente, Medico medico, LocalDateTime data) {
         if (data.getDayOfWeek() == DayOfWeek.SUNDAY || data.toLocalTime().isBefore(LocalTime.of(7, 0))
-                || data.toLocalTime().isAfter(LocalTime.of(18, 0))) {
-            throw new RegraDeNegocioException("Consulta deve ocorrer de segunda a sábado, entre 07:00 e 19:00, com duração de 1 hora.");
+                || !data.toLocalTime().isBefore(LocalTime.of(19, 0))) {
+            throw new RegraDeNegocioException("Clínica funciona de segunda a sábado, entre 07:00 e 19:00.");
         }
     }
 }

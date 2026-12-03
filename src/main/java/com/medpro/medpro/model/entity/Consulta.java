@@ -2,6 +2,7 @@ package com.medpro.medpro.model.entity;
 
 import com.medpro.medpro.enums.MotivoCancelamento;
 import jakarta.persistence.*;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -11,6 +12,8 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor
 public class Consulta {
+    public static final Duration DURACAO = Duration.ofHours(1);
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

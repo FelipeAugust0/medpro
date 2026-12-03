@@ -5,6 +5,7 @@ import com.medpro.medpro.service.RegraDeNegocioException;
 import com.medpro.medpro.service.ValidadorAntecedenciaAgendamento;
 import com.medpro.medpro.service.ValidadorAntecedenciaCancelamento;
 import com.medpro.medpro.service.ValidadorHorarioFuncionamento;
+import com.medpro.medpro.service.ValidadorDuracaoConsulta;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -21,11 +22,14 @@ class RegrasDeHorarioTests {
     @Test
     void respeitarHorarioEDuracao() {
         var regra = new ValidadorHorarioFuncionamento();
+        var duracao = new ValidadorDuracaoConsulta();
         assertThatCode(() -> regra.validar(null, null, LocalDateTime.parse("2027-01-04T07:00:00")))
             .doesNotThrowAnyException();
         assertThatCode(() -> regra.validar(null, null, LocalDateTime.parse("2027-01-04T18:00:00")))
             .doesNotThrowAnyException();
-        assertThatThrownBy(() -> regra.validar(null, null, LocalDateTime.parse("2027-01-04T18:01:00")))
+        assertThatCode(() -> duracao.validar(null, null, LocalDateTime.parse("2027-01-04T18:00:00")))
+            .doesNotThrowAnyException();
+        assertThatThrownBy(() -> duracao.validar(null, null, LocalDateTime.parse("2027-01-04T18:01:00")))
             .isInstanceOf(RegraDeNegocioException.class);
         assertThatThrownBy(() -> regra.validar(null, null, LocalDateTime.parse("2027-01-03T10:00:00")))
             .isInstanceOf(RegraDeNegocioException.class);
